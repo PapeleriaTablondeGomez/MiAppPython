@@ -30,19 +30,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class FloatingOverlayService extends Service {
-
     private WindowManager windowManager;
-    private View floatingView;
-    private View crosshairView;
-    private WindowManager.LayoutParams params;
-    private WindowManager.LayoutParams crosshairParams;
-
+    private View floatingView, crosshairView;
+    private WindowManager.LayoutParams params, crosshairParams;
     private JSONArray scriptsArray = new JSONArray();
     private int currentIndex = 0;
     private volatile boolean isRunning = false;
     private boolean isMinimized = false;
     private Handler uiHandler = new Handler(Looper.getMainLooper());
-
     private TextView txtNombreScript, txtEstadoFlotante;
     private Button btnPlayStop, btnCapturarCoord;
     private LinearLayout contenidoPanel;
@@ -50,220 +45,123 @@ public class FloatingOverlayService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        iniciarNotificacionForeground();
-
-        if (!Python.isStarted()) {
-            Python.start(new AndroidPlatform(this));
+        String channelId = "autobot_floating_channel";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(channelId, "Panel Flotante AutoBot", NotificationManager.IMPORTANCE_LOW);
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.createNotificationChannel(ch);
         }
+        Notification notif = new NotificationCompat.Builder(this, channelId)
+                .setContentTitle("AutoBot Python Activo")
+                .setContentText("Panel flotante en ejecucion")
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .build();
+        startForeground(101, notif);
+
+        if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
 
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         floatingView = LayoutInflater.from(this).inflate(R.layout.floating_panel, null);
-
-        int layoutFlag = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+        int flag = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 : WindowManager.LayoutParams.TYPE_PHONE;
 
         params = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                layoutFlag,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT);
-
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.START;
         params.x = 40;
         params.y = 220;
-
         windowManager.addView(floatingView, params);
-        inicializarVistas();
-        cargarScriptsDesdePython();
-    }
 
-    private void iniciarNotificacionForeground() {
-        String channelId = "autobot_floating_channel";
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    channelId, "Panel Flotante AutoBot", NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.createNotificationChannel(channel);
-        }
-        Notification notification = new NotificationCompat.Builder(this, channelId)
-                .setContentTitle("AutoBot Python Activo")
-                .setContentText("Panel flotante de automatización en ejecución")
-                .setSmallIcon(android.R.drawable.ic_media_play)
-                .build();
-        startForeground(101, notification);
-    }
-
-    private void inicializarVistas() {
         txtNombreScript = floatingView.findViewById(R.id.txtNombreScript);
         txtEstadoFlotante = floatingView.findViewById(R.id.txtEstadoFlotante);
         btnPlayStop = floatingView.findViewById(R.id.btnPlayStop);
         btnCapturarCoord = floatingView.findViewById(R.id.btnCapturarCoord);
         contenidoPanel = floatingView.findViewById(R.id.contenidoPanel);
 
-        View barraArrastre = floatingView.findViewById(R.id.barraArrastre);
-        TextView btnMinimizar = floatingView.findViewById(R.id.btnMinimizar);
-        TextView btnCerrarPanel = floatingView.findViewById(R.id.btnCerrarPanel);
-        TextView btnAnterior = floatingView.findViewById(R.id.btnAnteriorScript);
-        TextView btnSiguiente = floatingView.findViewById(R.id.btnSiguienteScript);
-
-        // Arrastrar ventana por toda la pantalla
-        barraArrastre.setOnTouchListener(new View.OnTouchListener() {
-            private int initialX, initialY;
-            private float initialTouchX, initialTouchY;
-
+        floatingView.findViewById(R.id.barraArrastre).setOnTouchListener(new View.OnTouchListener() {
+            private int ix, iy;
+            private float tx, ty;
             @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        initialX = params.x;
-                        initialY = params.y;
-                        initialTouchX = event.getRawX();
-                        initialTouchY = event.getRawY();
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        params.x = initialX + (int) (event.getRawX() - initialTouchX);
-                        params.y = initialY + (int) (event.getRawY() - initialTouchY);
-                        windowManager.updateViewLayout(floatingView, params);
-                        return true;
-                }
+            public boolean onTouch(View v, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) { ix = params.x; iy = params.y; tx = e.getRawX(); ty = e.getRawY(); return true; }
+                if (e.getAction() == MotionEvent.ACTION_MOVE) { params.x = ix + (int)(e.getRawX() - tx); params.y = iy + (int)(e.getRawY() - ty); windowManager.updateViewLayout(floatingView, params); return true; }
                 return false;
             }
         });
 
-        btnMinimizar.setOnClickListener(v -> {
+        TextView btnMin = floatingView.findViewById(R.id.btnMinimizar);
+        btnMin.setOnClickListener(v -> {
             isMinimized = !isMinimized;
             contenidoPanel.setVisibility(isMinimized ? View.GONE : View.VISIBLE);
-            btnMinimizar.setText(isMinimized ? "+" : "—");
+            btnMin.setText(isMinimized ? "+" : "-");
         });
 
-        btnCerrarPanel.setOnClickListener(v -> {
-            isRunning = false;
-            stopSelf();
+        floatingView.findViewById(R.id.btnCerrarPanel).setOnClickListener(v -> { isRunning = false; stopSelf(); });
+        floatingView.findViewById(R.id.btnAnteriorScript).setOnClickListener(v -> {
+            if (scriptsArray.length() > 0) { currentIndex = (currentIndex - 1 + scriptsArray.length()) % scriptsArray.length(); actualizarNombre(); }
         });
-
-        btnAnterior.setOnClickListener(v -> {
-            if (scriptsArray.length() > 0) {
-                currentIndex = (currentIndex - 1 + scriptsArray.length()) % scriptsArray.length();
-                actualizarNombreScript();
-            }
+        floatingView.findViewById(R.id.btnSiguienteScript).setOnClickListener(v -> {
+            if (scriptsArray.length() > 0) { currentIndex = (currentIndex + 1) % scriptsArray.length(); actualizarNombre(); }
         });
+        btnPlayStop.setOnClickListener(v -> { if (isRunning) { isRunning = false; txtEstadoFlotante.setText("Deteniendo..."); } else ejecutarScript(); });
+        btnCapturarCoord.setOnClickListener(v -> toggleMira());
 
-        btnSiguiente.setOnClickListener(v -> {
-            if (scriptsArray.length() > 0) {
-                currentIndex = (currentIndex + 1) % scriptsArray.length();
-                actualizarNombreScript();
-            }
-        });
-
-        btnPlayStop.setOnClickListener(v -> {
-            if (isRunning) {
-                isRunning = false;
-                actualizarEstado("Deteniendo...");
-            } else {
-                ejecutarScriptActual();
-            }
-        });
-
-        btnCapturarCoord.setOnClickListener(v -> toggleMiraCoordenadas());
+        try {
+            PyObject mod = Python.getInstance().getModule("main");
+            scriptsArray = new JSONArray(mod.callAttr("cargar_scripts").toString());
+            actualizarNombre();
+        } catch (Exception e) { txtEstadoFlotante.setText("Error JSON"); }
     }
 
-    private void cargarScriptsDesdePython() {
+    private void actualizarNombre() {
         try {
-            Python py = Python.getInstance();
-            PyObject mod = py.getModule("main");
-            String jsonStr = mod.callAttr("cargar_scripts").toString();
-            scriptsArray = new JSONArray(jsonStr);
-            currentIndex = 0;
-            actualizarNombreScript();
-        } catch (Exception e) {
-            actualizarEstado("Error cargando JSON");
-        }
-    }
-
-    private void actualizarNombreScript() {
-        try {
-            if (scriptsArray.length() == 0) {
-                txtNombreScript.setText("Sin scripts");
-                return;
-            }
-            JSONObject obj = scriptsArray.getJSONObject(currentIndex);
-            txtNombreScript.setText((currentIndex + 1) + ". " + obj.optString("nombre", "Script"));
+            if (scriptsArray.length() == 0) { txtNombreScript.setText("Sin scripts"); return; }
+            txtNombreScript.setText((currentIndex + 1) + ". " + scriptsArray.getJSONObject(currentIndex).optString("nombre", "Script"));
         } catch (Exception ignored) {}
     }
 
-    private void actualizarEstado(String msg) {
-        uiHandler.post(() -> txtEstadoFlotante.setText(msg));
-    }
-
-    private void ejecutarScriptActual() {
+    private void ejecutarScript() {
         if (AutoClickService.instance == null) {
-            Toast.makeText(this, "Activa primero el Servicio de Accesibilidad", Toast.LENGTH_LONG).show();
-            actualizarEstado("Falta Accesibilidad");
+            Toast.makeText(this, "Activa primero Accesibilidad", Toast.LENGTH_LONG).show();
             return;
         }
         if (scriptsArray.length() == 0) return;
-
         isRunning = true;
-        btnPlayStop.setText("■ DETENER");
+        btnPlayStop.setText("DETENER");
         btnPlayStop.setBackgroundColor(0xFFDA3633);
 
         new Thread(() -> {
             try {
                 JSONObject script = scriptsArray.getJSONObject(currentIndex);
-                int repeticiones = Math.max(1, script.optInt("repeticiones", 1));
+                int reps = Math.max(1, script.optInt("repeticiones", 1));
                 JSONArray pasos = script.getJSONArray("pasos");
-
-                for (int rep = 1; rep <= repeticiones && isRunning; rep++) {
+                for (int r = 1; r <= reps && isRunning; r++) {
                     for (int i = 0; i < pasos.length() && isRunning; i++) {
-                        JSONObject paso = pasos.getJSONObject(i);
-                        String accion = paso.optString("accion", "");
-                        actualizarEstado("Ciclo " + rep + "/" + repeticiones + " • Paso " + (i + 1));
-
+                        JSONObject p = pasos.getJSONObject(i);
+                        String acc = p.optString("accion", "");
+                        final String st = "Ciclo " + r + "/" + reps + " - Paso " + (i + 1);
+                        uiHandler.post(() -> txtEstadoFlotante.setText(st));
                         AutoClickService srv = AutoClickService.instance;
                         if (srv == null) break;
-
-                        switch (accion) {
-                            case "clic_xy":
-                                srv.clickAt((float) paso.optDouble("x", 500), (float) paso.optDouble("y", 500));
-                                break;
-                            case "clic_texto":
-                                srv.clickByText(paso.optString("texto", ""));
-                                break;
-                            case "deslizar":
-                                srv.swipe(
-                                        (float) paso.optDouble("x1", 500),
-                                        (float) paso.optDouble("y1", 1500),
-                                        (float) paso.optDouble("x2", 500),
-                                        (float) paso.optDouble("y2", 500),
-                                        paso.optLong("duracion", 350));
-                                break;
-                            case "esperar":
-                                Thread.sleep(Math.max(100, paso.optLong("ms", 1000)));
-                                break;
-                            case "atras":
-                            case "inicio":
-                            case "recientes":
-                            case "notificaciones":
-                                srv.accionGlobal(accion);
-                                break;
-                            case "abrir_ajustes":
-                                srv.abrirConfiguracion(paso.optString("destino", "general"));
-                                break;
+                        switch (acc) {
+                            case "clic_xy": srv.clickAt((float)p.optDouble("x", 500), (float)p.optDouble("y", 500)); break;
+                            case "clic_texto": srv.clickByText(p.optString("texto", "")); break;
+                            case "deslizar": srv.swipe((float)p.optDouble("x1", 500), (float)p.optDouble("y1", 1500), (float)p.optDouble("x2", 500), (float)p.optDouble("y2", 500), p.optLong("duracion", 350)); break;
+                            case "esperar": Thread.sleep(Math.max(100, p.optLong("ms", 1000))); break;
+                            case "atras": case "inicio": case "recientes": case "notificaciones": srv.accionGlobal(acc); break;
+                            case "abrir_ajustes": srv.abrirConfiguracion(p.optString("destino", "general")); break;
                         }
-                        // Pausa mínima de seguridad entre acciones
-                        if (!accion.equals("esperar")) {
-                            Thread.sleep(300);
-                        }
+                        if (!acc.equals("esperar")) Thread.sleep(300);
                     }
                 }
             } catch (Exception e) {
-                actualizarEstado("Error: " + e.getMessage());
+                uiHandler.post(() -> txtEstadoFlotante.setText("Error: " + e.getMessage()));
             } finally {
                 isRunning = false;
                 uiHandler.post(() -> {
-                    btnPlayStop.setText("▶ EJECUTAR SCRIPT");
+                    btnPlayStop.setText("EJECUTAR SCRIPT");
                     btnPlayStop.setBackgroundColor(0xFF238636);
                     txtEstadoFlotante.setText("Finalizado");
                 });
@@ -271,71 +169,46 @@ public class FloatingOverlayService extends Service {
         }).start();
     }
 
-    // Mira roja arrastrable para obtener coordenadas exactas X,Y de cualquier botón
-    private void toggleMiraCoordenadas() {
+    private void toggleMira() {
         if (crosshairView != null) {
             windowManager.removeView(crosshairView);
             crosshairView = null;
-            btnCapturarCoord.setText("🎯 Medir Coordenada X,Y");
+            btnCapturarCoord.setText("Medir Coordenada X,Y");
             return;
         }
-
         crosshairView = new View(this);
         crosshairView.setBackgroundResource(R.drawable.bg_target_crosshair);
-
-        int layoutFlag = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                : WindowManager.LayoutParams.TYPE_PHONE;
-
-        crosshairParams = new WindowManager.LayoutParams(
-                110, 110,
-                layoutFlag,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT);
+        int flag = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        crosshairParams = new WindowManager.LayoutParams(110, 110, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         crosshairParams.gravity = Gravity.TOP | Gravity.START;
         crosshairParams.x = 450;
         crosshairParams.y = 900;
-
         crosshairView.setOnTouchListener(new View.OnTouchListener() {
-            private int initialX, initialY;
-            private float initialTouchX, initialTouchY;
-
+            private int ix, iy;
+            private float tx, ty;
             @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        initialX = crosshairParams.x;
-                        initialY = crosshairParams.y;
-                        initialTouchX = event.getRawX();
-                        initialTouchY = event.getRawY();
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        crosshairParams.x = initialX + (int) (event.getRawX() - initialTouchX);
-                        crosshairParams.y = initialY + (int) (event.getRawY() - initialTouchY);
-                        windowManager.updateViewLayout(crosshairView, crosshairParams);
-                        int centerX = crosshairParams.x + 55;
-                        int centerY = crosshairParams.y + 55;
-                        actualizarEstado("X: " + centerX + " | Y: " + centerY);
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        int cx = crosshairParams.x + 55;
-                        int cy = crosshairParams.y + 55;
-                        String coordJson = "{\"accion\": \"clic_xy\", \"x\": " + cx + ", \"y\": " + cy + "}";
-                        ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cb != null) {
-                            cb.setPrimaryClip(ClipData.newPlainText("Coordenada", coordJson));
-                        }
-                        Toast.makeText(FloatingOverlayService.this,
-                                "Copiado: X=" + cx + ", Y=" + cy, Toast.LENGTH_SHORT).show();
-                        return true;
+            public boolean onTouch(View v, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) { ix = crosshairParams.x; iy = crosshairParams.y; tx = e.getRawX(); ty = e.getRawY(); return true; }
+                if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                    crosshairParams.x = ix + (int)(e.getRawX() - tx);
+                    crosshairParams.y = iy + (int)(e.getRawY() - ty);
+                    windowManager.updateViewLayout(crosshairView, crosshairParams);
+                    txtEstadoFlotante.setText("X:" + (crosshairParams.x + 55) + " Y:" + (crosshairParams.y + 55));
+                    return true;
+                }
+                if (e.getAction() == MotionEvent.ACTION_UP) {
+                    int cx = crosshairParams.x + 55, cy = crosshairParams.y + 55;
+                    String json = "{\"accion\": \"clic_xy\", \"x\": " + cx + ", \"y\": " + cy + "}";
+                    ClipboardManager cb = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cb != null) cb.setPrimaryClip(ClipData.newPlainText("Coord", json));
+                    Toast.makeText(FloatingOverlayService.this, "Copiado X=" + cx + " Y=" + cy, Toast.LENGTH_SHORT).show();
+                    return true;
                 }
                 return false;
             }
         });
-
         windowManager.addView(crosshairView, crosshairParams);
-        btnCapturarCoord.setText("✖ Ocultar Mira Roja");
-        actualizarEstado("Arrastra el círculo rojo");
+        btnCapturarCoord.setText("Ocultar Mira Roja");
     }
 
     @Override
@@ -347,7 +220,5 @@ public class FloatingOverlayService extends Service {
     }
 
     @Override
-    public IBinder onBind(Intent intent) {
-        return null;
-    }
+    public IBinder onBind(Intent intent) { return null; }
 }

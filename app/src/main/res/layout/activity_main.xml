@@ -1,23 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="24dp"
-    android:gravity="center">
-
-    <TextView
-        android:id="@+id/txtResultado"
+    android:background="#0D1117"
+    android:padding="16dp">
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Presiona el botón para ejecutar Python"
-        android:textSize="18sp"
-        android:gravity="center"
-        android:paddingBottom="24dp" />
-
-    <Button
-        android:id="@+id/btnEjecutar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Ejecutar Script Python" />
-</LinearLayout>
+        android:orientation="vertical">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="AutoBot Python - Control Total"
+            android:textColor="#58A6FF"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:paddingBottom="8dp" />
+        <TextView
+            android:id="@+id/txtEstadoPermisos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#161B22"
+            android:padding="12dp"
+            android:text="Verificando permisos..."
+            android:textColor="#E6EDF3"
+            android:textSize="13sp"
+            android:layout_marginBottom="12dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="8dp">
+            <Button
+                android:id="@+id/btnPermisoOverlay"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:backgroundTint="#1F6FEB"
+                android:text="1. Dar Superposicion"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnPermisoAccesibilidad"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:backgroundTint="#1F6FEB"
+                android:text="2. Dar Accesibilidad"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="14dp">
+            <Button
+                android:id="@+id/btnIniciarFlotante"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:backgroundTint="#238636"
+                android:text="Abrir Panel Flotante"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+            <Button
+                android:id="@+id/btnDetenerFlotante"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:backgroundTint="#DA3633"
+                android:text="Cerrar Flotante"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+        <EditText
+            android:id="@+id/edtJsonScripts"
+            android:layout_width="match_parent"
+            android:layout_height="280dp"
+            android:background="#161B22"
+            android:fontFamily="monospace"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:padding="10dp"
+            android:textColor="#7EE787"
+            android:textSize="12sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="10dp">
+            <Button
+                android:id="@+id/btnGuardarScripts"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:backgroundTint="#2EA043"
+                android:text="Guardar Scripts"
+                android:textColor="#FFFFFF" />
+            <Button
+                android:id="@+id/btnRestaurarEjemplo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:backgroundTint="#30363D"
+                android:text="Cargar Ejemplos"
+                android:textColor="#E6EDF3" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/txtLogConsola"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="#161B22"
+            android:padding="10dp"
+            android:text="Consola Python lista."
+            android:textColor="#FFA657"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

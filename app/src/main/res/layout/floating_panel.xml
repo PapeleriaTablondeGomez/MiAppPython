@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootFlotante"
+    android:layout_width="210dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_floating_panel"
+    android:orientation="vertical"
+    android:padding="8dp">
+    <LinearLayout
+        android:id="@+id/barraArrastre"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="4dp">
+        <TextView
+            android:id="@+id/txtTituloFlotante"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="AutoBot PY"
+            android:textColor="#58A6FF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/btnMinimizar"
+            android:layout_width="26dp"
+            android:layout_height="24dp"
+            android:gravity="center"
+            android:text="-"
+            android:textColor="#E6EDF3"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/btnCerrarPanel"
+            android:layout_width="26dp"
+            android:layout_height="24dp"
+            android:gravity="center"
+            android:text="X"
+            android:textColor="#FF7B72"
+            android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/contenidoPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="#21262D"
+            android:padding="4dp"
+            android:layout_marginBottom="6dp">
+            <TextView
+                android:id="@+id/btnAnteriorScript"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="&lt;"
+                android:textColor="#E6EDF3" />
+            <TextView
+                android:id="@+id/txtNombreScript"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="Script 1"
+                android:textColor="#7EE787"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/btnSiguienteScript"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="&gt;"
+                android:textColor="#E6EDF3" />
+        </LinearLayout>
+        <Button
+            android:id="@+id/btnPlayStop"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:backgroundTint="#238636"
+            android:padding="0dp"
+            android:text="EJECUTAR SCRIPT"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp" />
+        <Button
+            android:id="@+id/btnCapturarCoord"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:layout_marginTop="4dp"
+            android:backgroundTint="#1F6FEB"
+            android:padding="0dp"
+            android:text="Medir Coordenada X,Y"
+            android:textColor="#FFFFFF"
+            android:textSize="10sp" />
+        <TextView
+            android:id="@+id/txtEstadoFlotante"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Listo"
+            android:textColor="#8B949E"
+            android:textSize="10sp" />
+    </LinearLayout>
+</LinearLayout>
